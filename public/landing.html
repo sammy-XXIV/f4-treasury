@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F4 Treasury — 2-of-4 AI Multisig Treasury on Hedera</title>
+  <link rel="icon" type="image/jpeg" href="/logo.jpg" />
+  <link rel="apple-touch-icon" href="/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #F5F7FA;
+      --surface: #FFFFFF;
+      --well: #ECEFF4;
+      --ink: #0F172A;
+      --ink-2: #475569;
+      --ink-3: #7C889C;
+      --hairline: #E2E8F0;
+      --hairline-strong: #CBD5E1;
+      --accent: #EA580C;
+      --accent-dark: #C2410C;
+      --safe: #0F766E;
+      --danger: #DC2626;
+      --johnny: #DC2626;
+      --reed: #2563EB;
+      --sue: #0891B2;
+      --ben: #D97706;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 18px 44px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+    a { color: inherit; text-decoration: none; }
+
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: var(--accent); z-index: 60; transition: width 0.08s linear;
+    }
+
+    /* Sticky Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(245, 247, 250, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+      transition: box-shadow 0.25s var(--ease), background 0.25s ease;
+    }
+    .nav.scrolled {
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    .nav-inner {
+      max-width: 1160px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.02rem; letter-spacing: -0.025em; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-xs); }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-links { display: flex; gap: 22px; font-size: 0.84rem; font-weight: 600; color: var(--ink-2); }
+    .nav-links a:hover { color: var(--ink); }
+    @media (max-width: 780px) { .nav-links { display: none; } }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.86rem; font-weight: 700; padding: 10px 18px;
+      border-radius: 10px; border: 1px solid var(--hairline-strong);
+      background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs);
+      transition: transform 0.25s var(--ease), border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); border-color: var(--ink); box-shadow: var(--shadow-sm); }
+    .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-dark:hover { background: #1E293B; border-color: #1E293B; }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 3px 10px rgba(234,88,12,0.24); }
+    .btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+    /* Smooth Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translate3d(0, 32px, 0) scale(0.985);
+      transition: opacity 0.85s var(--ease), transform 0.95s var(--ease);
+      transition-delay: var(--d, 0ms);
+      will-change: transform, opacity;
+    }
+    .reveal.in { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .w-bar { transition: none !important; }
+    }
+
+    /* Hero */
+    .hero {
+      min-height: calc(100vh - 60px);
+      display: grid;
+      grid-template-columns: 1.08fr 0.95fr;
+      gap: 48px;
+      align-items: center;
+      padding: 48px 0 64px;
+    }
+    @media (max-width: 940px) { .hero { grid-template-columns: 1fr; min-height: auto; padding: 48px 0; } }
+
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--hairline); font-size: 0.76rem; font-weight: 700; color: var(--ink-2);
+      margin-bottom: 18px;
+    }
+    .kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    h1 { font-size: clamp(2.3rem, 4.4vw, 3.4rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; margin-bottom: 18px; }
+    .hero-copy { font-size: 1.03rem; color: var(--ink-2); max-width: 530px; margin-bottom: 28px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+    .hero-facts { display: flex; gap: 26px; flex-wrap: wrap; padding-top: 20px; border-top: 1px solid var(--hairline); font-size: 0.8rem; color: var(--ink-3); }
+    .hero-facts strong { color: var(--ink); display: block; font-size: 0.92rem; }
+
+    /* Instrument Card */
+    .instrument {
+      background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px;
+      padding: 24px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 14px;
+    }
+    .eyebrow { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+    .weight-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.82rem; }
+    .w-bar-wrap { flex: 1; height: 7px; background: var(--well); border-radius: 999px; overflow: hidden; }
+    .w-bar { height: 100%; border-radius: 999px; width: 0%; transition: width 1.15s var(--ease); transition-delay: var(--bd, 240ms); }
+    .in .w-bar { width: var(--target); }
+
+    /* Dedicated Agent Scroll Chapters */
+    .chapter {
+      min-height: 76vh;
+      display: flex;
+      align-items: center;
+      padding: 76px 0;
+      border-top: 1px solid var(--hairline);
+    }
+    .chapter-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 56px;
+      align-items: center;
+    }
+    .chapter.flip .chapter-copy { order: 2; }
+    .chapter.flip .chapter-card { order: 1; }
+
+    @media (max-width: 900px) {
+      .chapter { min-height: auto; padding: 56px 0; }
+      .chapter-grid { grid-template-columns: 1fr; gap: 28px; }
+      .chapter.flip .chapter-copy, .chapter.flip .chapter-card { order: unset; }
+    }
+
+    .chapter-num {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .chapter-bar { width: 24px; height: 3px; border-radius: 999px; }
+
+    .chapter h2 {
+      font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+    .chapter-lead {
+      font-size: 1.02rem;
+      color: var(--ink-2);
+      max-width: 480px;
+      margin-bottom: 22px;
+    }
+
+    .signal-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+    }
+    .signal-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .signal-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; transform: translateY(-2px); }
+
+    /* Telemetry Artifact inside each Agent Chapter */
+    .artifact {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .artifact::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--agent-color, var(--ink));
+    }
+
+    .art-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .art-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .art-box {
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .art-val { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.025em; margin-top: 4px; }
+    .art-sub { font-size: 0.76rem; color: var(--ink-2); margin-top: 2px; }
+
+    .art-quote {
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      color: var(--ink-2);
+    }
+    .art-quote strong { color: var(--ink); }
+
+    .tag {
+      display: inline-flex;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .t-sign { background: #FFF1E8; color: var(--accent); }
+    .t-safe { background: #ECFDF5; color: var(--safe); }
+    .t-danger { background: #FEF2F2; color: var(--danger); }
+    .t-neutral { background: var(--well); color: var(--ink-2); }
+
+    /* Final CTA Section */
+    .final-section {
+      padding: 80px 0;
+      border-top: 1px solid var(--hairline);
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
+    @media (max-width: 960px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    .sc-card {
+      background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px;
+      padding: 20px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      transition: transform 0.28s var(--ease), border-color 0.2s ease, box-shadow 0.28s ease;
+    }
+    .sc-card:hover { transform: translateY(-4px); border-color: var(--hairline-strong); box-shadow: var(--shadow-md); }
+    .sc-card h3 { font-size: 0.96rem; font-weight: 800; margin-top: 10px; margin-bottom: 6px; }
+    .sc-card p { font-size: 0.82rem; color: var(--ink-2); }
+    .sc-cta { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+
+    footer { border-top: 1px solid var(--hairline); padding: 28px 24px; color: var(--ink-3); font-size: 0.8rem; }
+    .footer-inner { max-width: 1160px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress"></div>
+
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark"><img src="/logo.jpg" alt="F4 Treasury" /></span>
+        F4 Treasury
+      </a>
+      <div class="nav-links">
+        <a href="#johnny">01 Johnny</a>
+        <a href="#reed">02 Reed</a>
+        <a href="#sue">03 Sue</a>
+        <a href="#ben">04 Ben</a>
+        <a href="#scenarios">Demos</a>
+      </div>
+      <a href="/app" class="btn btn-dark">Launch Console →</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="kicker reveal" style="--d:0ms"><span class="kicker-dot"></span>Hedera Scheduled Transactions · HCS Commit-Before-Outcome</div>
+        <h1 class="reveal" style="--d:70ms">A treasury run by four AI agents where no single agent can move money alone.</h1>
+        <p class="hero-copy reveal" style="--d:140ms">
+          Every trade or pool rescue requires at least <strong>two independent signatures</strong> on a Hedera Scheduled Transaction. All four commit their reasoning to <strong>HCS</strong> before outcomes settle—and repeatedly wrong agents lose their voting weight and key.
+        </p>
+        <div class="hero-actions reveal" style="--d:210ms">
+          <a href="/app?scenario=bull_trap" class="btn btn-accent">Watch Johnny Get Slashed →</a>
+          <a href="#johnny" class="btn">Meet the Four ↓</a>
+        </div>
+        <div class="hero-facts reveal" style="--d:280ms">
+          <div><strong class="mono">2-of-4 KeyList</strong>Native Hedera Scheduled Tx</div>
+          <div><strong class="mono">HCS First</strong>Reasoning committed pre-outcome</div>
+          <div><strong class="mono">&lt; 0.50 Floor</strong>Wrong agents lose their key</div>
+        </div>
+      </div>
+
+      <div class="instrument reveal" style="--d:160ms">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--hairline);">
+          <div>
+            <div class="eyebrow">Meritocratic KeyList · Hedera Testnet</div>
+            <div style="font-weight:800; font-size:0.98rem; margin-top:2px;">Live Voting Weight Ledger</div>
+          </div>
+          <span class="tag t-safe">2-of-4 Quorum</span>
+        </div>
+
+        <div class="weight-row">
+          <strong style="width:112px;">Reed Richards</strong>
+          <div class="w-bar-wrap"><div class="w-bar" style="--target:80%; --bd:260ms; background:var(--reed);"></div></div>
+          <span class="mono" style="width:42px; text-align:right; color:var(--safe); font-weight:700;">1.20</span>
+        </div>
+        <div class="weight-row">
+          <strong style="width:112px;">Sue Storm</strong>
+          <div class="w-bar-wrap"><div class="w-bar" style="--target:80%; --bd:340ms; background:var(--sue);"></div></div>
+          <span class="mono" style="width:42px; text-align:right; color:var(--safe); font-weight:700;">1.20</span>
+        </div>
+        <div class="weight-row">
+          <strong style="width:112px;">Ben Grimm</strong>
+          <div class="w-bar-wrap"><div class="w-bar" style="--target:80%; --bd:420ms; background:var(--ben);"></div></div>
+          <span class="mono" style="width:42px; text-align:right; color:var(--safe); font-weight:700;">1.20</span>
+        </div>
+        <div class="weight-row">
+          <strong style="width:112px; color:var(--danger);">Johnny Storm</strong>
+          <div class="w-bar-wrap"><div class="w-bar" style="--target:27%; --bd:500ms; background:var(--danger);"></div></div>
+          <span class="tag t-danger">0.40 Evicted</span>
+        </div>
+
+        <div style="background:var(--canvas); border:1px solid var(--hairline); border-radius:10px; padding:12px; font-size:0.78rem; color:var(--ink-2);">
+          <strong>AccountUpdateTransaction:</strong> Johnny fell below <span class="mono">0.50</span> after chasing two bull traps. Active signers rotated his key out of the treasury.
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 01: Johnny Storm -->
+    <section id="johnny" class="chapter">
+      <div class="chapter-grid">
+        <div class="chapter-copy">
+          <div class="chapter-num reveal" style="color:var(--johnny);">
+            <span class="chapter-bar" style="background:var(--johnny);"></span>
+            <span class="mono">01 / 04</span> · Momentum Scout
+          </div>
+          <h2 class="reveal" style="--d:70ms">Johnny Storm spots the heat first—and takes the fall if it's a trap.</h2>
+          <p class="chapter-lead reveal" style="--d:140ms">
+            Johnny only sees AMM spot velocity, volume spikes, and rapid pool outflows. He's fast to call breakouts and flash drains—but without a second signature, his impulses can never move treasury funds alone.
+          </p>
+          <ul class="signal-list reveal" style="--d:210ms">
+            <li><span class="signal-dot" style="background:var(--johnny);"></span><span><strong>Inputs:</strong> AMM spot velocity, volume spike multiplier, pool cash drop %.</span></li>
+            <li><span class="signal-dot" style="background:var(--johnny);"></span><span><strong>Edge:</strong> Catches sudden breakouts and rapid liquidity flight immediately.</span></li>
+            <li><span class="signal-dot" style="background:var(--johnny);"></span><span><strong>Check:</strong> Chasing two bull traps slashes him <span class="mono">1.00 → 0.70 → 0.40</span> and evicts his key.</span></li>
+          </ul>
+        </div>
+
+        <div class="chapter-card reveal" style="--d:140ms">
+          <div class="artifact" style="--agent-color:var(--johnny);">
+            <div class="art-head">
+              <div>
+                <div class="eyebrow">Johnny's Telemetry Slice</div>
+                <div style="font-weight:800; font-size:0.95rem; margin-top:2px;">Bull-Trap Pump · Buy $30k mHBARX</div>
+              </div>
+              <span class="tag t-sign">Votes SIGN</span>
+            </div>
+            <div class="art-metrics">
+              <div class="art-box">
+                <div class="eyebrow">Price Momentum</div>
+                <div class="art-val mono" style="color:var(--johnny);">+18.0%</div>
+                <div class="art-sub">AMM Spot $11.20</div>
+              </div>
+              <div class="art-box">
+                <div class="eyebrow">Volume Spike</div>
+                <div class="art-val mono">3.4×</div>
+                <div class="art-sub">Above rolling average</div>
+              </div>
+            </div>
+            <div class="art-quote">
+              <strong>Pre-outcome HCS log:</strong> "Price surged +18% on 3.4× volume — strong breakout momentum."<br />
+              <span class="mono" style="color:var(--danger); font-size:0.75rem;">Result: 1/2 sigs blocked → Outcome dumped −19% → Slashed −0.30</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 02: Reed Richards -->
+    <section id="reed" class="chapter flip">
+      <div class="chapter-grid">
+        <div class="chapter-copy">
+          <div class="chapter-num reveal" style="color:var(--reed);">
+            <span class="chapter-bar" style="background:var(--reed);"></span>
+            <span class="mono">02 / 04</span> · Oracle &amp; Liquidity Analyst
+          </div>
+          <h2 class="reveal" style="--d:70ms">Reed Richards separates real exploits from normal market noise.</h2>
+          <p class="chapter-lead reveal" style="--d:140ms">
+            Reed compares the lending pool's oracle against real AMM spot prices and evaluates borrower solvency at market value. He refuses overextended hype and co-signs the second a real oracle manipulation hits.
+          </p>
+          <ul class="signal-list reveal" style="--d:210ms">
+            <li><span class="signal-dot" style="background:var(--reed);"></span><span><strong>Inputs:</strong> Oracle vs AMM spread %, borrower collateral solvency, pool cash.</span></li>
+            <li><span class="signal-dot" style="background:var(--reed);"></span><span><strong>Edge:</strong> Distinguishes a $40-vs-$10 oracle exploit from a solvent large borrow.</span></li>
+            <li><span class="signal-dot" style="background:var(--reed);"></span><span><strong>Reward:</strong> Accurate calls compound his weight up to <span class="mono">1.50</span>.</span></li>
+          </ul>
+        </div>
+
+        <div class="chapter-card reveal" style="--d:140ms">
+          <div class="artifact" style="--agent-color:var(--reed);">
+            <div class="art-head">
+              <div>
+                <div class="eyebrow">Reed's Telemetry Slice</div>
+                <div style="font-weight:800; font-size:0.95rem; margin-top:2px;">Oracle Inflation · Rescue $40k USDC</div>
+              </div>
+              <span class="tag t-safe">Co-Signs Rescue</span>
+            </div>
+            <div class="art-metrics">
+              <div class="art-box">
+                <div class="eyebrow">Oracle vs AMM</div>
+                <div class="art-val mono" style="color:var(--reed);">$40 / $10</div>
+                <div class="art-sub">+300% dislocation</div>
+              </div>
+              <div class="art-box">
+                <div class="eyebrow">Borrower Health</div>
+                <div class="art-val mono" style="color:var(--danger);">Insolvent</div>
+                <div class="art-sub">$60k debt vs $20k real</div>
+              </div>
+            </div>
+            <div class="art-quote">
+              <strong>Pre-outcome HCS log:</strong> "Oracle deviates +300% above AMM and borrower is insolvent at market price. Co-signing rescue."
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 03: Sue Storm -->
+    <section id="sue" class="chapter">
+      <div class="chapter-grid">
+        <div class="chapter-copy">
+          <div class="chapter-num reveal" style="color:var(--sue);">
+            <span class="chapter-bar" style="background:var(--sue);"></span>
+            <span class="mono">03 / 04</span> · Treasury Risk Allocator
+          </div>
+          <h2 class="reveal" style="--d:70ms">Sue Storm shields treasury capital and enforces sizing discipline.</h2>
+          <p class="chapter-lead reveal" style="--d:140ms">
+            Sue tracks liquid USDC reserves, active lending-pool deposits, and position sizing caps. She only signs trades within 40% of liquid reserves—and prioritizes capital preservation the moment pool cash drains.
+          </p>
+          <ul class="signal-list reveal" style="--d:210ms">
+            <li><span class="signal-dot" style="background:var(--sue);"></span><span><strong>Inputs:</strong> Liquid USDC balance, mHBARX exposure, pool deposit &amp; cash buffer.</span></li>
+            <li><span class="signal-dot" style="background:var(--sue);"></span><span><strong>Edge:</strong> Prevents over-sizing and preserves yield during solvent false alarms.</span></li>
+            <li><span class="signal-dot" style="background:var(--sue);"></span><span><strong>Role:</strong> Frequently provides the decisive 2nd signature on Hedera Scheduled Tx.</span></li>
+          </ul>
+        </div>
+
+        <div class="chapter-card reveal" style="--d:140ms">
+          <div class="artifact" style="--agent-color:var(--sue);">
+            <div class="art-head">
+              <div>
+                <div class="eyebrow">Sue's Telemetry Slice</div>
+                <div style="font-weight:800; font-size:0.95rem; margin-top:2px;">Fair-Value Entry · Buy $25k mHBARX</div>
+              </div>
+              <span class="tag t-safe">Co-Signs Trade</span>
+            </div>
+            <div class="art-metrics">
+              <div class="art-box">
+                <div class="eyebrow">Trade / Liquid Ratio</div>
+                <div class="art-val mono" style="color:var(--sue);">25.0%</div>
+                <div class="art-sub">$25k of $100k USDC</div>
+              </div>
+              <div class="art-box">
+                <div class="eyebrow">Oracle Spread</div>
+                <div class="art-val mono">0.0%</div>
+                <div class="art-sub">Clean $10.00 entry</div>
+              </div>
+            </div>
+            <div class="art-quote">
+              <strong>Pre-outcome HCS log:</strong> "Allocation is within 40% reserve cap with zero price dislocation. Signing Scheduled AMM swap."
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 04: Ben Grimm -->
+    <section id="ben" class="chapter flip">
+      <div class="chapter-grid">
+        <div class="chapter-copy">
+          <div class="chapter-num reveal" style="color:var(--ben);">
+            <span class="chapter-bar" style="background:var(--ben);"></span>
+            <span class="mono">04 / 04</span> · Contrarian Skeptic
+          </div>
+          <h2 class="reveal" style="--d:70ms">Ben Grimm is the immovable rock against thin liquidity and stale data.</h2>
+          <p class="chapter-lead reveal" style="--d:140ms">
+            Ben defaults to skepticism. He inspects AMM sellable depth, data age, and exhaustion traps—refusing to sign anything murky so the treasury only moves on deep, undeniable setups.
+          </p>
+          <ul class="signal-list reveal" style="--d:210ms">
+            <li><span class="signal-dot" style="background:var(--ben);"></span><span><strong>Inputs:</strong> AMM depth-to-trade ratio, feed staleness, bull-trap exhaustion signals.</span></li>
+            <li><span class="signal-dot" style="background:var(--ben);"></span><span><strong>Edge:</strong> Blocks illiquid traps and stale-feed panics before funds move.</span></li>
+            <li><span class="signal-dot" style="background:var(--ben);"></span><span><strong>Rule:</strong> Invalid or missing output from any agent fails closed to <span class="mono">REFUSE</span>.</span></li>
+          </ul>
+        </div>
+
+        <div class="chapter-card reveal" style="--d:140ms">
+          <div class="artifact" style="--agent-color:var(--ben);">
+            <div class="art-head">
+              <div>
+                <div class="eyebrow">Ben's Telemetry Slice</div>
+                <div style="font-weight:800; font-size:0.95rem; margin-top:2px;">Thin Liquidity Check · $30k Buy</div>
+              </div>
+              <span class="tag t-neutral">Refuses to Sign</span>
+            </div>
+            <div class="art-metrics">
+              <div class="art-box">
+                <div class="eyebrow">AMM Depth</div>
+                <div class="art-val mono" style="color:var(--ben);">$45,000</div>
+                <div class="art-sub">Below 4× trade size</div>
+              </div>
+              <div class="art-box">
+                <div class="eyebrow">Pattern Check</div>
+                <div class="art-val mono" style="color:var(--danger);">Trap</div>
+                <div class="art-sub">Overextended pump</div>
+              </div>
+            </div>
+            <div class="art-quote">
+              <strong>Pre-outcome HCS log:</strong> "Refusing: classic bull-trap exhaustion on thin $45k depth. Not signing."
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scenarios Launch Section -->
+    <section id="scenarios" class="final-section">
+      <div class="reveal" style="max-width:620px;">
+        <div class="eyebrow">Interactive Console</div>
+        <h2 style="font-size:clamp(1.6rem, 2.8vw, 2.15rem); font-weight:800; letter-spacing:-0.03em; margin:6px 0 8px;">Run live rounds and watch weights evolve</h2>
+        <p style="color:var(--ink-2); font-size:0.94rem;">Weights persist across rounds. Click <strong>Bull Trap</strong> twice to watch Johnny lose his Hedera signing key live.</p>
+      </div>
+
+      <div class="grid-4">
+        <a href="/app?scenario=bull_trap" class="sc-card reveal" style="--d:0ms">
+          <div>
+            <span class="tag t-danger">1/2 Blocked · Slash</span>
+            <h3>1. Bull-Trap Pump</h3>
+            <p>Johnny signs alone; Reed, Sue &amp; Ben refuse. Tx stays pending and Johnny loses −0.30 weight.</p>
+          </div>
+          <span class="sc-cta">Run Bull Trap →</span>
+        </a>
+        <a href="/app?scenario=clean_trade" class="sc-card reveal" style="--d:80ms">
+          <div>
+            <span class="tag t-safe">≥2/4 Executed</span>
+            <h3>2. Clean Trade</h3>
+            <p>Oracle and AMM agree at $10 with $200k depth. Active agents co-sign the Scheduled AMM swap.</p>
+          </div>
+          <span class="sc-cta">Run Clean Trade →</span>
+        </a>
+        <a href="/app?scenario=pool_attack" class="sc-card reveal" style="--d:160ms">
+          <div>
+            <span class="tag t-sign">≥2/4 Rescue</span>
+            <h3>3. Pool Attack Rescue</h3>
+            <p>Oracle inflates $10 → $40 and drains $60k. Agents co-sign Scheduled LendingPool withdrawal.</p>
+          </div>
+          <span class="sc-cta">Run Pool Rescue →</span>
+        </a>
+        <a href="/app?scenario=false_alarm" class="sc-card reveal" style="--d:240ms">
+          <div>
+            <span class="tag t-safe">1/2 Held</span>
+            <h3>4. False Alarm</h3>
+            <p>Solvent $30k borrow with matching prices. Johnny panics; the others refuse and preserve yield.</p>
+          </div>
+          <span class="sc-cta">Run False Alarm →</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="reveal">
+    <div class="footer-inner">
+      <div><strong>F4 Treasury</strong> · ETHGlobal Agentic Markets · Hedera Smartest DeFi Agent</div>
+      <div class="mono">Hedera Scheduled Tx · KeyList Eviction · HCS Pre-Outcome Commit</div>
+    </div>
+  </footer>
+
+  <script>
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -48px 0px" }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+    const nav = document.getElementById("nav");
+    const bar = document.getElementById("scroll-progress");
+    window.addEventListener(
+      "scroll",
+      () => {
+        const y = window.scrollY;
+        nav.classList.toggle("scrolled", y > 12);
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = max > 0 ? `${Math.min(100, (y / max) * 100)}%` : "0%";
+      },
+      { passive: true }
+    );
+  </script>
+</body>
+</html>
