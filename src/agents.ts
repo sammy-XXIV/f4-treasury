@@ -276,11 +276,22 @@ export function createLLMProvider(): LLMProvider {
   }
 
   const baseUrl = (process.env.LLM_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = process.env.LLM_MODEL || "gpt-4o-mini";
+  const defaultModel = process.env.LLM_MODEL || "gpt-4o-mini";
+  const isOrbio = baseUrl.includes("orbio.so");
+
+  const agentModelMap: Record<AgentId, string> = {
+    johnny: process.env.JOHNNY_MODEL || (isOrbio ? "orbio/deepseek-v4.1-flash-uncensored" : defaultModel),
+    reed: process.env.REED_MODEL || (isOrbio ? "anthropic/claude-fable-5.2" : defaultModel),
+    sue: process.env.SUE_MODEL || (isOrbio ? "openai/gpt-6.2-astra" : defaultModel),
+    ben: process.env.BEN_MODEL || (isOrbio ? "google/gemini-4-neon" : defaultModel),
+  };
 
   return {
-    name: `${provider} (${model})`,
-    async completeJson(_agent, systemPrompt, input) {
+    name: isOrbio
+      ? "multi-model (DeepSeek v4.1 · Claude Fable 5.2 · GPT-6.2 Astra · Gemini 4 Neon)"
+      : `${provider} (${defaultModel})`,
+    async completeJson(agent, systemPrompt, input) {
+      const model = agentModelMap[agent];
       const body: Record<string, unknown> = {
         model,
         temperature: 0,
